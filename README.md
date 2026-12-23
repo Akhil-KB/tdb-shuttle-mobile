@@ -23,7 +23,7 @@ flutter run
 
 The mock API keeps data in memory, waits 200–1500 ms per call, and fails about 20% of calls. Restarting the app reseeds trips.
 
-A known trip used in tests: **Nilakkal – Pamba**, tomorrow at **09:00 IST**, starts with **10 seats remaining**.
+A known trip used in tests: **Nilakkal – Pamba**, tomorrow at **9:00 AM IST**, starts with **10 seats remaining**. Trip times stay on IST and are shown in 12-hour AM/PM form.
 
 ## Tests
 

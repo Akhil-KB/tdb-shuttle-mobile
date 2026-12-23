@@ -102,6 +102,7 @@ void main() {
     await _openTenSeatTrip(tester, inner);
 
     await tester.ensureVisible(find.byKey(const Key('book-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-button')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('book-button')));
@@ -124,6 +125,7 @@ void main() {
     await _openTenSeatTrip(tester, inner);
 
     await tester.ensureVisible(find.byKey(const Key('book-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-button')));
     await tester.pumpAndSettle();
 
