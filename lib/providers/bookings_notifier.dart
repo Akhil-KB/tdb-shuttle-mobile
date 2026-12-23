@@ -57,7 +57,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
     } on NetworkException {
       state = state.copyWith(
         loading: false,
-        error: 'Could not load bookings. Please try again.',
+        error: 'load_failed',
       );
     } on ApiException catch (error) {
       state = state.copyWith(loading: false, error: error.message);
@@ -86,7 +86,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
     if (target.hasDeparted(now)) {
       state = state.copyWith(
         cancelError:
-            'This trip has already departed, so the booking cannot be cancelled.',
+            'departed',
       );
       _cancelling.remove(bookingId);
       return;
@@ -108,7 +108,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
     } on NetworkException {
       state = state.copyWith(
         bookings: previous,
-        cancelError: 'Cancellation failed. The booking is still active.',
+        cancelError: 'cancel_failed',
       );
     } on ApiException catch (error) {
       state = state.copyWith(
