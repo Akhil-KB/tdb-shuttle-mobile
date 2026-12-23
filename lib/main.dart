@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tdb_shuttle_mobile/features/trips/trip_list_page.dart';
 
 void main() {
-  runApp(const TdbShuttleApp());
+  runApp(const ProviderScope(child: TdbShuttleApp()));
 }
 
 class TdbShuttleApp extends StatelessWidget {
@@ -15,11 +17,7 @@ class TdbShuttleApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8B1E3F)),
         useMaterial3: true,
       ),
-      home: const Scaffold(
-        body: Center(
-          child: Text('TDB Shuttle'),
-        ),
-      ),
+      home: const TripListPage(),
     );
   }
 }

@@ -1,0 +1,56 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tdb_shuttle_mobile/api/mock_shuttle_api.dart';
+import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
+import 'package:tdb_shuttle_mobile/models/trip.dart';
+import 'package:tdb_shuttle_mobile/time/ist.dart';
+
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final shuttleApiProvider = Provider<MockShuttleApi>((ref) {
+  return MockShuttleApi(clock: ref.watch(clockProvider));
+});
+
+final routesProvider = FutureProvider<List<ShuttleRoute>>((ref) {
+  return ref.watch(shuttleApiProvider).getRoutes();
+});
+
+class SelectedRouteId extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void select(String? routeId) => state = routeId;
+}
+
+final selectedRouteIdProvider =
+    NotifierProvider<SelectedRouteId, String?>(SelectedRouteId.new);
+
+class SelectedDate extends Notifier<DateTime> {
+  @override
+  DateTime build() => istCalendarDate(ref.watch(clockProvider)());
+
+  void select(DateTime date) {
+    state = DateTime(date.year, date.month, date.day);
+  }
+}
+
+final selectedDateProvider =
+    NotifierProvider<SelectedDate, DateTime>(SelectedDate.new);
+
+class SelectedTripId extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void select(String? tripId) => state = tripId;
+}
+
+final selectedTripIdProvider =
+    NotifierProvider<SelectedTripId, String?>(SelectedTripId.new);
+
+final tripsProvider = FutureProvider<List<Trip>>((ref) async {
+  final routeId = ref.watch(selectedRouteIdProvider);
+  final date = ref.watch(selectedDateProvider);
+  if (routeId == null) {
+    return const [];
+  }
+  return ref.watch(shuttleApiProvider).getTrips(routeId, date);
+});
