@@ -12,7 +12,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'TDB Shuttle';
 
   @override
+  String get appSubtitle => 'Pilgrim shuttle booking';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get available => 'Available';
+
+  @override
+  String get searchBookingsHint =>
+      'Enter the phone number used for the booking.';
+
+  @override
+  String get bookingIdLabel => 'Booking id';
+
+  @override
   String get routeLabel => 'Route';
+
+  @override
+  String routeName(String origin, String destination) {
+    return '$origin – $destination';
+  }
+
+  @override
+  String get placeNilakkal => 'Nilakkal';
+
+  @override
+  String get placePamba => 'Pamba';
+
+  @override
+  String get placeErumely => 'Erumely';
 
   @override
   String get routeSemantics => 'Choose a shuttle route';
@@ -158,7 +188,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameTooShort => 'Name must be at least 2 characters';
 
   @override
+  String get phoneRequired => 'Enter a phone number';
+
+  @override
+  String get phoneDigits => 'Phone number must be 10 digits';
+
+  @override
   String get phoneInvalid => 'Enter a 10-digit Indian mobile number';
+
+  @override
+  String get phoneHelper => 'Enter exactly 10 digits';
+
+  @override
+  String get toastBooked => 'Seats booked successfully.';
+
+  @override
+  String get toastCancelled => 'Booking cancelled.';
+
+  @override
+  String get toastDeparted => 'This trip has already departed.';
+
+  @override
+  String get toastFull => 'This trip is full.';
+
+  @override
+  String get toastFormInvalid => 'Please fix the highlighted fields.';
 
   @override
   String get seatsRequired => 'Enter the number of seats';

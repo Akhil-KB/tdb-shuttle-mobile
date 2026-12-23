@@ -104,11 +104,65 @@ abstract class AppLocalizations {
   /// **'TDB Shuttle'**
   String get appTitle;
 
+  /// No description provided for @appSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pilgrim shuttle booking'**
+  String get appSubtitle;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @available.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get available;
+
+  /// No description provided for @searchBookingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the phone number used for the booking.'**
+  String get searchBookingsHint;
+
+  /// No description provided for @bookingIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking id'**
+  String get bookingIdLabel;
+
   /// No description provided for @routeLabel.
   ///
   /// In en, this message translates to:
   /// **'Route'**
   String get routeLabel;
+
+  /// No description provided for @routeName.
+  ///
+  /// In en, this message translates to:
+  /// **'{origin} – {destination}'**
+  String routeName(String origin, String destination);
+
+  /// No description provided for @placeNilakkal.
+  ///
+  /// In en, this message translates to:
+  /// **'Nilakkal'**
+  String get placeNilakkal;
+
+  /// No description provided for @placePamba.
+  ///
+  /// In en, this message translates to:
+  /// **'Pamba'**
+  String get placePamba;
+
+  /// No description provided for @placeErumely.
+  ///
+  /// In en, this message translates to:
+  /// **'Erumely'**
+  String get placeErumely;
 
   /// No description provided for @routeSemantics.
   ///
@@ -368,11 +422,59 @@ abstract class AppLocalizations {
   /// **'Name must be at least 2 characters'**
   String get nameTooShort;
 
+  /// No description provided for @phoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a phone number'**
+  String get phoneRequired;
+
+  /// No description provided for @phoneDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number must be 10 digits'**
+  String get phoneDigits;
+
   /// No description provided for @phoneInvalid.
   ///
   /// In en, this message translates to:
   /// **'Enter a 10-digit Indian mobile number'**
   String get phoneInvalid;
+
+  /// No description provided for @phoneHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter exactly 10 digits'**
+  String get phoneHelper;
+
+  /// No description provided for @toastBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats booked successfully.'**
+  String get toastBooked;
+
+  /// No description provided for @toastCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled.'**
+  String get toastCancelled;
+
+  /// No description provided for @toastDeparted.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip has already departed.'**
+  String get toastDeparted;
+
+  /// No description provided for @toastFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is full.'**
+  String get toastFull;
+
+  /// No description provided for @toastFormInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fix the highlighted fields.'**
+  String get toastFormInvalid;
 
   /// No description provided for @seatsRequired.
   ///

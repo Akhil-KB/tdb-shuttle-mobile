@@ -28,10 +28,7 @@ String formatIstDate(DateTime instant) {
 }
 
 String formatIstTime(DateTime instant) {
-  final ist = toIst(instant);
-  final hour = ist.hour.toString().padLeft(2, '0');
-  final minute = ist.minute.toString().padLeft(2, '0');
-  return '$hour:$minute IST';
+  return formatIstTimeLocalized(instant, 'en');
 }
 
 String formatIstDateTime(DateTime instant) {
@@ -43,8 +40,13 @@ String formatIstDateLocalized(DateTime instant, String locale) {
 }
 
 String formatIstTimeLocalized(DateTime instant, String locale) {
-  final time = DateFormat.Hm(locale).format(toIst(instant));
-  return '$time IST';
+  // Keep the clock on IST; only the display switches to 12-hour AM/PM.
+  final ist = toIst(instant);
+  final hour24 = ist.hour;
+  final period = hour24 >= 12 ? 'PM' : 'AM';
+  final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+  final minute = ist.minute.toString().padLeft(2, '0');
+  return '$hour12:$minute $period IST';
 }
 
 String formatIstDateTimeLocalized(DateTime instant, String locale) {

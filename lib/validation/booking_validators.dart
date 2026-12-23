@@ -1,3 +1,19 @@
+enum PhoneIssue { empty, digitCount, invalid }
+
+PhoneIssue? phoneIssue(String? value) {
+  final phone = value?.trim() ?? '';
+  if (phone.isEmpty) {
+    return PhoneIssue.empty;
+  }
+  if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
+    return PhoneIssue.digitCount;
+  }
+  if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+    return PhoneIssue.invalid;
+  }
+  return null;
+}
+
 String? validatePilgrimName(String? value) {
   if (value == null || value.trim().isEmpty) {
     return 'Enter the pilgrim name';
@@ -9,11 +25,12 @@ String? validatePilgrimName(String? value) {
 }
 
 String? validatePhone(String? value) {
-  final phone = value?.trim() ?? '';
-  if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
-    return 'Enter a 10-digit Indian mobile number';
-  }
-  return null;
+  return switch (phoneIssue(value)) {
+    PhoneIssue.empty => 'Enter a phone number',
+    PhoneIssue.digitCount => 'Phone number must be 10 digits',
+    PhoneIssue.invalid => 'Enter a 10-digit Indian mobile number',
+    null => null,
+  };
 }
 
 String? validateSeats(String? value, int remainingSeats) {

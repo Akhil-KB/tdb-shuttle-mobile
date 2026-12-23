@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/routing/app_router.dart';
+import 'package:tdb_shuttle_mobile/theme/app_theme.dart';
 
 IncomingSelection selectionFromLocation(String location) {
   final uri = Uri.parse(location);
@@ -53,6 +54,7 @@ class _TdbShuttleAppState extends ConsumerState<TdbShuttleApp> {
     final locale = ref.watch(localeProvider);
     return MaterialApp.router(
       title: 'TDB Shuttle',
+      debugShowCheckedModeBanner: false,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -61,11 +63,7 @@ class _TdbShuttleAppState extends ConsumerState<TdbShuttleApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8B1E3F)),
-        useMaterial3: true,
-        materialTapTargetSize: MaterialTapTargetSize.padded,
-      ),
+      theme: AppTheme.light(),
       routerConfig: _router,
     );
   }
