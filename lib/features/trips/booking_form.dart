@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:tdb_shuttle_mobile/api/api_exception.dart';
 import 'package:tdb_shuttle_mobile/models/create_booking_request.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
@@ -26,6 +27,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
   bool _submitting = false;
   String? _error;
   String? _success;
+  String _idempotencyKey = const Uuid().v4();
 
   @override
   void didUpdateWidget(covariant BookingForm oldWidget) {
@@ -33,6 +35,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
     if (oldWidget.trip.id != widget.trip.id) {
       _error = null;
       _success = null;
+      _idempotencyKey = const Uuid().v4();
     }
   }
 
@@ -45,6 +48,9 @@ class _BookingFormState extends ConsumerState<BookingForm> {
   }
 
   Future<void> _submit() async {
+    if (_submitting) {
+      return;
+    }
     setState(() {
       _error = null;
       _success = null;
@@ -71,6 +77,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
               pilgrimName: _nameController.text,
               phone: _phoneController.text,
               seats: int.parse(_seatsController.text.trim()),
+              idempotencyKey: _idempotencyKey,
             ),
           );
       ref.invalidate(tripsProvider);
@@ -78,8 +85,10 @@ class _BookingFormState extends ConsumerState<BookingForm> {
       setState(() {
         _success =
             'Booked ${booking.seats} seat(s). Booking id ${booking.id}.';
+        _idempotencyKey = const Uuid().v4();
       });
     } on NetworkException {
+      ref.invalidate(tripsProvider);
       if (!mounted) return;
       setState(() {
         _error = 'Could not reach the booking service. Please try again.';
