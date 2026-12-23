@@ -128,7 +128,11 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  state.cancelError!,
+                  state.cancelError == 'departed'
+                      ? l10n.cannotCancelDeparted
+                      : state.cancelError == 'cancel_failed'
+                          ? l10n.cancelFailed
+                          : state.cancelError!,
                   key: const Key('cancel-error'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
