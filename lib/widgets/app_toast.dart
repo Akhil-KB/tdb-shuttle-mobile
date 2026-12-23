@@ -81,6 +81,7 @@ class _AppToastViewState extends State<_AppToastView>
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
+    widget.onDismissed();
     super.dispose();
   }
 
