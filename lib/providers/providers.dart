@@ -8,6 +8,19 @@ import 'package:tdb_shuttle_mobile/time/ist.dart';
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+class IncomingSelection {
+  const IncomingSelection({this.routeId, this.date});
+
+  final String? routeId;
+  final DateTime? date;
+}
+
+/// Deep-link selection applied before the first frame, so the first trip
+/// request already uses the linked route and date.
+final incomingSelectionProvider = Provider<IncomingSelection>(
+  (ref) => const IncomingSelection(),
+);
+
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw StateError('SharedPreferences must be overridden at startup');
 });
@@ -26,7 +39,10 @@ final routesProvider = FutureProvider<List<ShuttleRoute>>((ref) {
 
 class SelectedRouteId extends Notifier<String?> {
   @override
-  String? build() => ref.watch(selectionStoreProvider).read().routeId;
+  String? build() {
+    return ref.watch(incomingSelectionProvider).routeId ??
+        ref.watch(selectionStoreProvider).read().routeId;
+  }
 
   void select(String? routeId) => state = routeId;
 }
@@ -37,8 +53,9 @@ final selectedRouteIdProvider =
 class SelectedDate extends Notifier<DateTime> {
   @override
   DateTime build() {
+    final incoming = ref.watch(incomingSelectionProvider).date;
     final saved = ref.watch(selectionStoreProvider).read().date;
-    return saved ?? istCalendarDate(ref.watch(clockProvider)());
+    return incoming ?? saved ?? istCalendarDate(ref.watch(clockProvider)());
   }
 
   void select(DateTime date) {

@@ -7,6 +7,7 @@ import 'package:tdb_shuttle_mobile/api/mock_shuttle_api.dart';
 import 'package:tdb_shuttle_mobile/api/shuttle_api.dart';
 import 'package:tdb_shuttle_mobile/main.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
+import 'package:tdb_shuttle_mobile/routing/app_router.dart';
 
 final fixedNow = DateTime.utc(2026, 12, 23, 4, 0); // 09:30 IST
 
@@ -40,6 +41,14 @@ Future<void> pumpApp(
         clockProvider.overrideWithValue(() => fixedNow),
         shuttleApiProvider.overrideWithValue(api),
         sharedPreferencesProvider.overrideWithValue(preferences),
+        incomingSelectionProvider.overrideWithValue(
+          IncomingSelection(
+            routeId: Uri.parse(initialLocation).queryParameters['route'],
+            date: parseIsoDate(
+              Uri.parse(initialLocation).queryParameters['date'],
+            ),
+          ),
+        ),
       ],
       child: TdbShuttleApp(initialLocation: initialLocation),
     ),

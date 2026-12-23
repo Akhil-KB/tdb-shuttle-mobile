@@ -21,17 +21,10 @@ class TripListPage extends ConsumerStatefulWidget {
 
 class _TripListPageState extends ConsumerState<TripListPage> {
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _applyIncomingSelection());
-  }
-
-  @override
   void didUpdateWidget(covariant TripListPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.routeId != widget.routeId || oldWidget.date != widget.date) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _applyIncomingSelection());
+      Future<void>.microtask(_applyIncomingSelection);
     }
   }
 

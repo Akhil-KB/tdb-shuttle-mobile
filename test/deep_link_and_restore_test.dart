@@ -100,6 +100,7 @@ void main() {
           clockProvider.overrideWithValue(() => fixedNow),
           shuttleApiProvider.overrideWithValue(api),
           sharedPreferencesProvider.overrideWithValue(prefs),
+          incomingSelectionProvider.overrideWithValue(const IncomingSelection()),
         ],
         child: const TdbShuttleApp(),
       ),
