@@ -46,8 +46,21 @@ class SelectedTripId extends Notifier<String?> {
 final selectedTripIdProvider =
     NotifierProvider<SelectedTripId, String?>(SelectedTripId.new);
 
+/// Selected route, or the first loaded route when the pilgrim has not chosen yet.
+final effectiveRouteIdProvider = Provider<String?>((ref) {
+  final selected = ref.watch(selectedRouteIdProvider);
+  if (selected != null) {
+    return selected;
+  }
+  final routes = ref.watch(routesProvider).asData?.value;
+  if (routes == null || routes.isEmpty) {
+    return null;
+  }
+  return routes.first.id;
+});
+
 final tripsProvider = FutureProvider<List<Trip>>((ref) async {
-  final routeId = ref.watch(selectedRouteIdProvider);
+  final routeId = ref.watch(effectiveRouteIdProvider);
   final date = ref.watch(selectedDateProvider);
   if (routeId == null) {
     return const [];

@@ -43,18 +43,12 @@ class _TripSearchBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedRouteId = ref.watch(selectedRouteIdProvider);
+    final selectedRouteId = ref.watch(effectiveRouteIdProvider);
     final selectedDate = ref.watch(selectedDateProvider);
     final selectedTripId = ref.watch(selectedTripIdProvider);
     final tripsAsync = ref.watch(tripsProvider);
     final now = ref.watch(clockProvider)();
     final today = istCalendarDate(now);
-
-    if (selectedRouteId == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(selectedRouteIdProvider.notifier).select(routes.first.id);
-      });
-    }
 
     return Column(
       children: [
@@ -62,7 +56,7 @@ class _TripSearchBody extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: DropdownButtonFormField<String>(
             key: const Key('route-dropdown'),
-            initialValue: selectedRouteId ?? routes.first.id,
+            initialValue: selectedRouteId,
             decoration: const InputDecoration(
               labelText: 'Route',
               border: OutlineInputBorder(),
