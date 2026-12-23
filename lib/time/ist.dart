@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Indian Standard Time is UTC+05:30 with no daylight saving.
 const Duration istOffset = Duration(hours: 5, minutes: 30);
 
@@ -34,4 +36,17 @@ String formatIstTime(DateTime instant) {
 
 String formatIstDateTime(DateTime instant) {
   return '${formatIstDate(instant)} ${formatIstTime(instant)}';
+}
+
+String formatIstDateLocalized(DateTime instant, String locale) {
+  return DateFormat.yMMMMd(locale).format(toIst(instant));
+}
+
+String formatIstTimeLocalized(DateTime instant, String locale) {
+  final time = DateFormat.Hm(locale).format(toIst(instant));
+  return '$time IST';
+}
+
+String formatIstDateTimeLocalized(DateTime instant, String locale) {
+  return '${formatIstDateLocalized(instant, locale)} ${formatIstTimeLocalized(instant, locale)}';
 }

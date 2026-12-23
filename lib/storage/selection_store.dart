@@ -12,6 +12,7 @@ class SelectionStore {
 
   static const _routeKey = 'selected_route_id';
   static const _dateKey = 'selected_date';
+  static const _localeKey = 'selected_locale';
 
   final SharedPreferences _prefs;
 
@@ -32,6 +33,10 @@ class SelectionStore {
     }
     return SavedSelection(routeId: routeId, date: date);
   }
+
+  String? readLocaleCode() => _prefs.getString(_localeKey);
+
+  Future<void> saveLocaleCode(String code) => _prefs.setString(_localeKey, code);
 
   Future<void> save({required String? routeId, required DateTime date}) async {
     if (routeId == null) {

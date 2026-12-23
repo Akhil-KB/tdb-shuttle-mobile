@@ -1,0 +1,85 @@
+{
+  "@@locale": "en",
+  "appTitle": "TDB Shuttle",
+  "routeLabel": "Route",
+  "routeSemantics": "Choose a shuttle route",
+  "dateSemantics": "Travel date {date}",
+  "@dateSemantics": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "tripSemantics": "Trip at {time}, {status}",
+  "@tripSemantics": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "seatsLeft": "{count} seats left",
+  "@seatsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "departed": "Departed",
+  "full": "Full",
+  "changeTrip": "Change trip",
+  "bookSeats": "Book seats",
+  "pilgrimName": "Pilgrim name",
+  "phoneNumber": "Phone number",
+  "seatCount": "Number of seats",
+  "book": "Book",
+  "bookingInProgress": "Booking…",
+  "tripDeparted": "This trip has already departed.",
+  "tripFull": "This trip is full.",
+  "cannotBookDeparted": "This trip has already departed and cannot be booked.",
+  "cannotBookFull": "This trip is full and cannot be booked.",
+  "bookingFailedNetwork": "Could not reach the booking service. Please try again.",
+  "bookingSuccess": "Booked {seats} seat(s). Booking id {id}.",
+  "@bookingSuccess": {
+    "placeholders": {
+      "seats": { "type": "int" },
+      "id": { "type": "String" }
+    }
+  },
+  "routesLoadError": "Could not load routes. Please try again.",
+  "tripsLoadError": "Could not load trips. Please try again.",
+  "noRoutes": "No routes are available.",
+  "noTrips": "No trips on this date.",
+  "pickRoute": "Pick a route to see trips.",
+  "retry": "Retry",
+  "myBookings": "My bookings",
+  "findBookings": "Find",
+  "noBookings": "No bookings for this phone number.",
+  "bookingsLoadError": "Could not load bookings. Please try again.",
+  "cancel": "Cancel",
+  "cancelBooking": "Cancel booking",
+  "keepBooking": "Keep booking",
+  "cancelConfirmTitle": "Cancel booking?",
+  "cancelConfirmBody": "Cancel {seats} seat(s) on {when}?",
+  "@cancelConfirmBody": {
+    "placeholders": {
+      "seats": { "type": "int" },
+      "when": { "type": "String" }
+    }
+  },
+  "statusConfirmed": "Confirmed",
+  "statusCancelled": "Cancelled",
+  "cannotCancelDeparted": "This trip has already departed, so the booking cannot be cancelled.",
+  "cancelFailed": "Cancellation failed. The booking is still active.",
+  "language": "Language",
+  "english": "English",
+  "malayalam": "Malayalam",
+  "nameRequired": "Enter the pilgrim name",
+  "nameTooShort": "Name must be at least 2 characters",
+  "phoneInvalid": "Enter a 10-digit Indian mobile number",
+  "seatsRequired": "Enter the number of seats",
+  "seatsTooMany": "Only {count} seats remain on this trip",
+  "@seatsTooMany": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "seatWord": "seat(s)"
+}

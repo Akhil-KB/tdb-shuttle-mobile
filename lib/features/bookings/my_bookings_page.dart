@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
 import 'package:tdb_shuttle_mobile/models/booking.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/providers/bookings_notifier.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
-import 'package:tdb_shuttle_mobile/validation/booking_validators.dart';
 
 class MyBookingsPage extends ConsumerStatefulWidget {
   const MyBookingsPage({super.key});
@@ -32,23 +32,30 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
   }
 
   Future<void> _confirmCancel(Booking booking) async {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Cancel booking?'),
+          title: Text(l10n.cancelConfirmTitle),
           content: Text(
-            'Cancel ${booking.seats} seat(s) on ${formatIstDateTime(booking.departureAt)}?',
+            l10n.cancelConfirmBody(
+              booking.seats,
+              formatIstDateTimeLocalized(booking.departureAt, locale),
+            ),
           ),
           actions: [
             TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep booking'),
+              child: Text(l10n.keepBooking),
             ),
             FilledButton(
               key: const Key('confirm-cancel'),
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Cancel booking'),
+              child: Text(l10n.cancelBooking),
             ),
           ],
         );
@@ -61,12 +68,14 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(bookingsProvider);
-    final routes = ref.watch(routesProvider).asData?.value ?? const <ShuttleRoute>[];
+    final routes =
+        ref.watch(routesProvider).asData?.value ?? const <ShuttleRoute>[];
     final now = ref.watch(clockProvider)();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My bookings')),
+      appBar: AppBar(title: Text(l10n.myBookings)),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -81,18 +90,31 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
                       key: const Key('bookings-phone-field'),
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone number',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.phoneNumber,
+                        border: const OutlineInputBorder(),
                       ),
-                      validator: validatePhone,
+                      validator: (value) {
+                        final phone = value?.trim() ?? '';
+                        if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+                          return l10n.phoneInvalid;
+                        }
+                        return null;
+                      },
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(
-                    key: const Key('find-bookings'),
-                    onPressed: state.loading ? null : _search,
-                    child: const Text('Find'),
+                  Semantics(
+                    button: true,
+                    label: l10n.findBookings,
+                    child: FilledButton(
+                      key: const Key('find-bookings'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: state.loading ? null : _search,
+                      child: Text(l10n.findBookings),
+                    ),
                   ),
                 ],
               ),
@@ -101,19 +123,24 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
             if (state.loading)
               const CircularProgressIndicator(key: Key('bookings-loading')),
             if (state.error != null)
-              Text(state.error!, key: const Key('bookings-error')),
+              Text(l10n.bookingsLoadError, key: const Key('bookings-error')),
             if (state.cancelError != null)
-              Text(
-                state.cancelError!,
-                key: const Key('cancel-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  state.cancelError!,
+                  key: const Key('cancel-error'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             Expanded(
-              child: state.bookings.isEmpty && !state.loading && state.phone.isNotEmpty
-                  ? const Center(
+              child: state.bookings.isEmpty &&
+                      !state.loading &&
+                      state.phone.isNotEmpty
+                  ? Center(
                       child: Text(
-                        'No bookings for this phone number.',
-                        key: Key('bookings-empty'),
+                        l10n.noBookings,
+                        key: const Key('bookings-empty'),
                       ),
                     )
                   : ListView.builder(
@@ -158,6 +185,8 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     final departed = booking.hasDeparted(now);
     final canCancel = !booking.isCancelled && !departed;
 
@@ -169,25 +198,32 @@ class _BookingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(routeLabel, style: Theme.of(context).textTheme.titleMedium),
-            Text(formatIstDate(booking.departureAt)),
-            Text(formatIstTime(booking.departureAt)),
-            Text('${booking.seats} seat(s)'),
+            Text(formatIstDateLocalized(booking.departureAt, locale)),
+            Text(formatIstTimeLocalized(booking.departureAt, locale)),
+            Text('${booking.seats} ${l10n.seatWord}'),
             Text(
-              booking.isCancelled ? 'Cancelled' : 'Confirmed',
+              booking.isCancelled ? l10n.statusCancelled : l10n.statusConfirmed,
               key: Key('booking-status-${booking.id}'),
             ),
             if (departed && !booking.isCancelled)
-              const Text(
-                'This trip has already departed, so the booking cannot be cancelled.',
-                key: Key('departed-cancel-reason'),
+              Text(
+                l10n.cannotCancelDeparted,
+                key: const Key('departed-cancel-reason'),
               ),
             if (canCancel)
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('cancel-${booking.id}'),
-                  onPressed: onCancel,
-                  child: const Text('Cancel'),
+                child: Semantics(
+                  button: true,
+                  label: l10n.cancel,
+                  child: TextButton(
+                    key: Key('cancel-${booking.id}'),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: onCancel,
+                    child: Text(l10n.cancel),
+                  ),
                 ),
               ),
           ],

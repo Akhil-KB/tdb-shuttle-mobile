@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tdb_shuttle_mobile/api/mock_shuttle_api.dart';
@@ -75,6 +76,25 @@ class SelectedTripId extends Notifier<String?> {
 
 final selectedTripIdProvider =
     NotifierProvider<SelectedTripId, String?>(SelectedTripId.new);
+
+class LocaleController extends Notifier<Locale> {
+  @override
+  Locale build() {
+    final code = ref.watch(selectionStoreProvider).readLocaleCode();
+    if (code == 'ml') {
+      return const Locale('ml');
+    }
+    return const Locale('en');
+  }
+
+  Future<void> setLocale(Locale locale) async {
+    state = locale;
+    await ref.read(selectionStoreProvider).saveLocaleCode(locale.languageCode);
+  }
+}
+
+final localeProvider =
+    NotifierProvider<LocaleController, Locale>(LocaleController.new);
 
 /// Selected route, or the first loaded route when the pilgrim has not chosen yet.
 final effectiveRouteIdProvider = Provider<String?>((ref) {

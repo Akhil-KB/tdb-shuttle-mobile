@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:tdb_shuttle_mobile/api/api_exception.dart';
+import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
 import 'package:tdb_shuttle_mobile/models/create_booking_request.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/providers/trips_notifier.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
-import 'package:tdb_shuttle_mobile/validation/booking_validators.dart';
 
 class BookingForm extends ConsumerStatefulWidget {
   const BookingForm({super.key, required this.trip});
@@ -23,6 +23,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _seatsController = TextEditingController(text: '1');
+  final _resultFocus = FocusNode();
 
   bool _submitting = false;
   String? _error;
@@ -44,6 +45,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
     _nameController.dispose();
     _phoneController.dispose();
     _seatsController.dispose();
+    _resultFocus.dispose();
     super.dispose();
   }
 
@@ -51,6 +53,7 @@ class _BookingFormState extends ConsumerState<BookingForm> {
     if (_submitting) {
       return;
     }
+    final l10n = AppLocalizations.of(context);
     setState(() {
       _error = null;
       _success = null;
@@ -63,9 +66,10 @@ class _BookingFormState extends ConsumerState<BookingForm> {
     if (!widget.trip.canBook(now)) {
       setState(() {
         _error = widget.trip.hasDeparted(now)
-            ? 'This trip has already departed and cannot be booked.'
-            : 'This trip is full and cannot be booked.';
+            ? l10n.cannotBookDeparted
+            : l10n.cannotBookFull;
       });
+      _resultFocus.requestFocus();
       return;
     }
 
@@ -83,19 +87,21 @@ class _BookingFormState extends ConsumerState<BookingForm> {
       ref.invalidate(tripsProvider);
       if (!mounted) return;
       setState(() {
-        _success =
-            'Booked ${booking.seats} seat(s). Booking id ${booking.id}.';
+        _success = l10n.bookingSuccess(booking.seats, booking.id);
         _idempotencyKey = const Uuid().v4();
       });
+      _resultFocus.requestFocus();
     } on NetworkException {
       ref.invalidate(tripsProvider);
       if (!mounted) return;
       setState(() {
-        _error = 'Could not reach the booking service. Please try again.';
+        _error = l10n.bookingFailedNetwork;
       });
+      _resultFocus.requestFocus();
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.message);
+      _resultFocus.requestFocus();
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
@@ -105,6 +111,8 @@ class _BookingFormState extends ConsumerState<BookingForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     final now = ref.watch(clockProvider)();
     final trip = widget.trip;
     final canBook = trip.canBook(now);
@@ -119,15 +127,13 @@ class _BookingFormState extends ConsumerState<BookingForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Book seats',
+                l10n.bookSeats,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
+              Text(formatIstTimeLocalized(trip.departureAt, locale)),
               Text(
-                formatIstTime(trip.departureAt),
-              ),
-              Text(
-                '${trip.remainingSeats} seats left',
+                l10n.seatsLeft(trip.remainingSeats),
                 key: const Key('remaining-seats'),
               ),
               const SizedBox(height: 12),
@@ -135,11 +141,19 @@ class _BookingFormState extends ConsumerState<BookingForm> {
                 key: const Key('name-field'),
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Pilgrim name',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.pilgrimName,
+                  border: const OutlineInputBorder(),
                 ),
-                validator: validatePilgrimName,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return l10n.nameRequired;
+                  }
+                  if (value.trim().length < 2) {
+                    return l10n.nameTooShort;
+                  }
+                  return null;
+                },
                 enabled: canBook && !_submitting,
               ),
               const SizedBox(height: 12),
@@ -147,11 +161,17 @@ class _BookingFormState extends ConsumerState<BookingForm> {
                 key: const Key('phone-field'),
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone number',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.phoneNumber,
+                  border: const OutlineInputBorder(),
                 ),
-                validator: validatePhone,
+                validator: (value) {
+                  final phone = value?.trim() ?? '';
+                  if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+                    return l10n.phoneInvalid;
+                  }
+                  return null;
+                },
                 enabled: canBook && !_submitting,
               ),
               const SizedBox(height: 12),
@@ -159,41 +179,69 @@ class _BookingFormState extends ConsumerState<BookingForm> {
                 key: const Key('seats-field'),
                 controller: _seatsController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Number of seats',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.seatCount,
+                  border: const OutlineInputBorder(),
                 ),
-                validator: (value) => validateSeats(value, trip.remainingSeats),
+                validator: (value) {
+                  final seats = int.tryParse(value?.trim() ?? '');
+                  if (seats == null || seats < 1) {
+                    return l10n.seatsRequired;
+                  }
+                  if (seats > trip.remainingSeats) {
+                    return l10n.seatsTooMany(trip.remainingSeats);
+                  }
+                  return null;
+                },
                 enabled: canBook && !_submitting,
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('book-button'),
-                onPressed: canBook && !_submitting ? _submit : null,
-                child: Text(_submitting ? 'Booking…' : 'Book'),
+              Semantics(
+                button: true,
+                label: l10n.book,
+                child: FilledButton(
+                  key: const Key('book-button'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: canBook && !_submitting ? _submit : null,
+                  child: Text(_submitting ? l10n.bookingInProgress : l10n.book),
+                ),
               ),
               if (!canBook) ...[
                 const SizedBox(height: 8),
                 Text(
-                  trip.hasDeparted(now)
-                      ? 'This trip has already departed.'
-                      : 'This trip is full.',
+                  trip.hasDeparted(now) ? l10n.tripDeparted : l10n.tripFull,
                   key: const Key('trip-unavailable'),
                 ),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  key: const Key('booking-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Semantics(
+                  liveRegion: true,
+                  focused: true,
+                  child: Focus(
+                    focusNode: _resultFocus,
+                    child: Text(
+                      _error!,
+                      key: const Key('booking-error'),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
                 ),
               ],
               if (_success != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  _success!,
-                  key: const Key('booking-success'),
+                Semantics(
+                  liveRegion: true,
+                  focused: true,
+                  child: Focus(
+                    focusNode: _resultFocus,
+                    child: Text(
+                      _success!,
+                      key: const Key('booking-success'),
+                    ),
+                  ),
                 ),
               ],
             ],

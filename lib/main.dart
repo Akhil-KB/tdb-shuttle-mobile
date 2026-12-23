@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/routing/app_router.dart';
 
@@ -30,16 +32,16 @@ Future<void> main() async {
   );
 }
 
-class TdbShuttleApp extends StatefulWidget {
+class TdbShuttleApp extends ConsumerStatefulWidget {
   const TdbShuttleApp({super.key, this.initialLocation = '/trips'});
 
   final String initialLocation;
 
   @override
-  State<TdbShuttleApp> createState() => _TdbShuttleAppState();
+  ConsumerState<TdbShuttleApp> createState() => _TdbShuttleAppState();
 }
 
-class _TdbShuttleAppState extends State<TdbShuttleApp> {
+class _TdbShuttleAppState extends ConsumerState<TdbShuttleApp> {
   late final _router = createRouter(
     initialLocation: widget.initialLocation == '/'
         ? '/trips'
@@ -48,11 +50,21 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = ref.watch(localeProvider);
     return MaterialApp.router(
       title: 'TDB Shuttle',
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8B1E3F)),
         useMaterial3: true,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
       routerConfig: _router,
     );

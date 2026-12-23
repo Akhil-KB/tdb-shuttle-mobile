@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tdb_shuttle_mobile/features/trips/booking_form.dart';
+import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
@@ -70,6 +71,8 @@ class _TripListPageState extends ConsumerState<TripListPage> {
   Widget build(BuildContext context) {
     final routesAsync = ref.watch(routesProvider);
     final selectedTripId = ref.watch(selectedTripIdProvider);
+    final l10n = AppLocalizations.of(context);
+    final locale = ref.watch(localeProvider);
 
     return PopScope(
       canPop: selectedTripId == null,
@@ -81,12 +84,34 @@ class _TripListPageState extends ConsumerState<TripListPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('TDB Shuttle'),
+          title: Text(l10n.appTitle),
           actions: [
+            Semantics(
+              button: true,
+              label: l10n.language,
+              child: PopupMenuButton<String>(
+                key: const Key('language-menu'),
+                tooltip: l10n.language,
+                onSelected: (code) {
+                  ref.read(localeProvider.notifier).setLocale(Locale(code));
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(value: 'en', child: Text(l10n.english)),
+                  PopupMenuItem(value: 'ml', child: Text(l10n.malayalam)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                    child: Text(locale.languageCode == 'ml' ? 'മലയാളം' : 'EN'),
+                  ),
+                ),
+              ),
+            ),
             TextButton(
               key: const Key('my-bookings'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => context.push('/bookings'),
-              child: const Text('My bookings'),
+              child: Text(l10n.myBookings),
             ),
           ],
         ),
@@ -95,14 +120,13 @@ class _TripListPageState extends ConsumerState<TripListPage> {
             child: CircularProgressIndicator(key: Key('routes-loading')),
           ),
           error: (error, _) => _ErrorPane(
-            message: 'Could not load routes. Please try again.',
+            message: l10n.routesLoadError,
             onRetry: () => ref.invalidate(routesProvider),
           ),
           data: (routes) {
             if (routes.isEmpty) {
-              return const Center(
-                child:
-                    Text('No routes are available.', key: Key('routes-empty')),
+              return Center(
+                child: Text(l10n.noRoutes, key: const Key('routes-empty')),
               );
             }
             return _TripSearchBody(
@@ -148,17 +172,21 @@ class _TripSearchBody extends ConsumerWidget {
     final tripsAsync = ref.watch(tripsProvider);
     final now = ref.watch(clockProvider)();
     final today = istCalendarDate(now);
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
 
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: DropdownButtonFormField<String>(
+          child: Semantics(
+            label: l10n.routeSemantics,
+            child: DropdownButtonFormField<String>(
             key: Key('route-dropdown-$selectedRouteId'),
             initialValue: selectedRouteId,
-            decoration: const InputDecoration(
-              labelText: 'Route',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: l10n.routeLabel,
+              border: const OutlineInputBorder(),
             ),
             items: [
               for (final route in routes)
@@ -169,26 +197,37 @@ class _TripSearchBody extends ConsumerWidget {
             ],
             onChanged: onRouteChanged,
           ),
+          ),
         ),
-        SizedBox(
-          height: 56,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            scrollDirection: Axis.horizontal,
-            itemCount: 7,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final date = today.add(Duration(days: index));
-              final selected = date.year == selectedDate.year &&
-                  date.month == selectedDate.month &&
-                  date.day == selectedDate.day;
-              return ChoiceChip(
-                key: Key('date-${formatIstDate(date)}'),
-                label: Text(formatIstDate(date)),
-                selected: selected,
-                onSelected: (_) => onDateChanged(date),
-              );
-            },
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              for (var index = 0; index < 7; index++) ...[
+                if (index > 0) const SizedBox(width: 8),
+                Builder(
+                  builder: (context) {
+                    final date = today.add(Duration(days: index));
+                    final selected = date.year == selectedDate.year &&
+                        date.month == selectedDate.month &&
+                        date.day == selectedDate.day;
+                    final label = formatIstDateLocalized(date, locale);
+                    return Semantics(
+                      button: true,
+                      selected: selected,
+                      label: l10n.dateSemantics(label),
+                      child: ChoiceChip(
+                        key: Key('date-${formatIstDate(date)}'),
+                        label: Text(label),
+                        selected: selected,
+                        onSelected: (_) => onDateChanged(date),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
           ),
         ),
         Expanded(
@@ -198,15 +237,15 @@ class _TripSearchBody extends ConsumerWidget {
               child: CircularProgressIndicator(key: Key('trips-loading')),
             ),
             error: (error, _) => _ErrorPane(
-              message: 'Could not load trips. Please try again.',
+              message: l10n.tripsLoadError,
               onRetry: () => ref.read(tripsProvider.notifier).reload(),
             ),
             data: (result) {
               if (selectedRouteId == null) {
-                return const Center(
+                return Center(
                   child: Text(
-                    'Pick a route to see trips.',
-                    key: Key('trips-need-route'),
+                    l10n.pickRoute,
+                    key: const Key('trips-need-route'),
                   ),
                 );
               }
@@ -221,10 +260,10 @@ class _TripSearchBody extends ConsumerWidget {
               }
               final trips = result.trips;
               if (trips.isEmpty) {
-                return const Center(
+                return Center(
                   child: Text(
-                    'No trips on this date.',
-                    key: Key('trips-empty'),
+                    l10n.noTrips,
+                    key: const Key('trips-empty'),
                   ),
                 );
               }
@@ -249,7 +288,7 @@ class _TripSearchBody extends ConsumerWidget {
                             .read(selectedTripIdProvider.notifier)
                             .select(null),
                         icon: const Icon(Icons.arrow_back),
-                        label: const Text('Change trip'),
+                        label: Text(l10n.changeTrip),
                       ),
                     ),
                     BookingForm(trip: selectedTrip),
@@ -295,22 +334,30 @@ class _TripTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
     final departed = trip.hasDeparted(now);
     final status = departed
-        ? 'Departed'
+        ? l10n.departed
         : trip.isFull
-            ? 'Full'
-            : '${trip.remainingSeats} seats left';
+            ? l10n.full
+            : l10n.seatsLeft(trip.remainingSeats);
+    final time = formatIstTimeLocalized(trip.departureAt, locale);
 
-    return ListTile(
-      key: Key('trip-${trip.id}'),
-      selected: selected,
-      title: Text(formatIstTime(trip.departureAt)),
-      subtitle: Text(status, key: Key('trip-status-${trip.id}')),
-      trailing: departed || trip.isFull
-          ? const Icon(Icons.block)
-          : const Icon(Icons.chevron_right),
-      onTap: onTap,
+    return Semantics(
+      button: true,
+      label: l10n.tripSemantics(time, status),
+      child: ListTile(
+        key: Key('trip-${trip.id}'),
+        selected: selected,
+        minTileHeight: 56,
+        title: Text(time),
+        subtitle: Text(status, key: Key('trip-status-${trip.id}')),
+        trailing: departed || trip.isFull
+            ? const Icon(Icons.block)
+            : const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
     );
   }
 }
@@ -337,8 +384,9 @@ class _ErrorPane extends StatelessWidget {
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('retry-button'),
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: onRetry,
-              child: const Text('Retry'),
+              child: Text(AppLocalizations.of(context).retry),
             ),
           ],
         ),
