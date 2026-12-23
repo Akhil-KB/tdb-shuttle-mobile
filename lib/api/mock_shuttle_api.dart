@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:tdb_shuttle_mobile/api/api_exception.dart';
+import 'package:tdb_shuttle_mobile/api/shuttle_api.dart';
 import 'package:tdb_shuttle_mobile/models/booking.dart';
 import 'package:tdb_shuttle_mobile/models/create_booking_request.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
@@ -11,7 +12,7 @@ import 'package:tdb_shuttle_mobile/time/ist.dart';
 ///
 /// Every call waits a random 200–1500 ms and fails at [failureRate]
 /// (default 20%) by throwing [NetworkException].
-class MockShuttleApi {
+class MockShuttleApi implements ShuttleApi {
   MockShuttleApi({
     Random? random,
     this.failureRate = 0.2,
@@ -34,16 +35,19 @@ class MockShuttleApi {
   final Map<String, Booking> _bookings = {};
   int _bookingSeq = 0;
 
+  @override
   DateTime get now => _clock().toUtc();
 
   /// Known trip used by acceptance tests: 10 seats left on NLK-PMB.
   static const String tenSeatTripHint = 'NLK-PMB';
 
+  @override
   Future<List<ShuttleRoute>> getRoutes() async {
     await _simulateNetwork();
     return List<ShuttleRoute>.unmodifiable(_routes);
   }
 
+  @override
   Future<List<Trip>> getTrips(String routeId, DateTime date) async {
     await _simulateNetwork();
     final day = DateTime(date.year, date.month, date.day);
@@ -58,11 +62,13 @@ class MockShuttleApi {
     return List<Trip>.unmodifiable(trips);
   }
 
+  @override
   Future<Booking> createBooking(CreateBookingRequest request) async {
     await _simulateNetwork();
     return _createBooking(request);
   }
 
+  @override
   Future<List<Booking>> getBookings(String phone) async {
     await _simulateNetwork();
     final normalized = phone.trim();
@@ -73,6 +79,7 @@ class MockShuttleApi {
     return List<Booking>.unmodifiable(bookings);
   }
 
+  @override
   Future<Booking> cancelBooking(String bookingId) async {
     await _simulateNetwork();
     final existing = _bookings[bookingId];

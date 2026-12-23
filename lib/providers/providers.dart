@@ -1,12 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tdb_shuttle_mobile/api/mock_shuttle_api.dart';
+import 'package:tdb_shuttle_mobile/api/shuttle_api.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
-import 'package:tdb_shuttle_mobile/models/trip.dart';
+import 'package:tdb_shuttle_mobile/storage/selection_store.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-final shuttleApiProvider = Provider<MockShuttleApi>((ref) {
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw StateError('SharedPreferences must be overridden at startup');
+});
+
+final selectionStoreProvider = Provider<SelectionStore>((ref) {
+  return SelectionStore(ref.watch(sharedPreferencesProvider));
+});
+
+final shuttleApiProvider = Provider<ShuttleApi>((ref) {
   return MockShuttleApi(clock: ref.watch(clockProvider));
 });
 
@@ -16,7 +26,7 @@ final routesProvider = FutureProvider<List<ShuttleRoute>>((ref) {
 
 class SelectedRouteId extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() => ref.watch(selectionStoreProvider).read().routeId;
 
   void select(String? routeId) => state = routeId;
 }
@@ -26,7 +36,10 @@ final selectedRouteIdProvider =
 
 class SelectedDate extends Notifier<DateTime> {
   @override
-  DateTime build() => istCalendarDate(ref.watch(clockProvider)());
+  DateTime build() {
+    final saved = ref.watch(selectionStoreProvider).read().date;
+    return saved ?? istCalendarDate(ref.watch(clockProvider)());
+  }
 
   void select(DateTime date) {
     state = DateTime(date.year, date.month, date.day);
@@ -57,13 +70,4 @@ final effectiveRouteIdProvider = Provider<String?>((ref) {
     return null;
   }
   return routes.first.id;
-});
-
-final tripsProvider = FutureProvider<List<Trip>>((ref) async {
-  final routeId = ref.watch(effectiveRouteIdProvider);
-  final date = ref.watch(selectedDateProvider);
-  if (routeId == null) {
-    return const [];
-  }
-  return ref.watch(shuttleApiProvider).getTrips(routeId, date);
 });

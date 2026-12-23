@@ -4,6 +4,7 @@ import 'package:tdb_shuttle_mobile/api/api_exception.dart';
 import 'package:tdb_shuttle_mobile/models/create_booking_request.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
+import 'package:tdb_shuttle_mobile/providers/trips_notifier.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
 import 'package:tdb_shuttle_mobile/validation/booking_validators.dart';
 
