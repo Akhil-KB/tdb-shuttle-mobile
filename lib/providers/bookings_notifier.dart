@@ -38,6 +38,8 @@ class BookingsState {
 }
 
 class BookingsNotifier extends Notifier<BookingsState> {
+  final Set<String> _cancelling = {};
+
   @override
   BookingsState build() => const BookingsState();
 
@@ -63,6 +65,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
   }
 
   Future<void> cancel(String bookingId) async {
+    if (_cancelling.contains(bookingId)) {
+      return;
+    }
+    _cancelling.add(bookingId);
     final previous = state.bookings;
     Booking? target;
     for (final booking in previous) {
@@ -71,7 +77,10 @@ class BookingsNotifier extends Notifier<BookingsState> {
         break;
       }
     }
-    if (target == null) return;
+    if (target == null) {
+      _cancelling.remove(bookingId);
+      return;
+    }
 
     final now = ref.read(clockProvider)();
     if (target.hasDeparted(now)) {
@@ -79,6 +88,7 @@ class BookingsNotifier extends Notifier<BookingsState> {
         cancelError:
             'This trip has already departed, so the booking cannot be cancelled.',
       );
+      _cancelling.remove(bookingId);
       return;
     }
 
@@ -105,6 +115,8 @@ class BookingsNotifier extends Notifier<BookingsState> {
         bookings: previous,
         cancelError: error.message,
       );
+    } finally {
+      _cancelling.remove(bookingId);
     }
   }
 }
