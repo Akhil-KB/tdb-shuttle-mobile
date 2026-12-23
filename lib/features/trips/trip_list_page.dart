@@ -1,45 +1,135 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tdb_shuttle_mobile/features/trips/booking_form.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
+import 'package:tdb_shuttle_mobile/providers/trips_notifier.dart';
+import 'package:tdb_shuttle_mobile/routing/app_router.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
 
-class TripListPage extends ConsumerWidget {
-  const TripListPage({super.key});
+class TripListPage extends ConsumerStatefulWidget {
+  const TripListPage({super.key, this.routeId, this.date});
+
+  final String? routeId;
+  final String? date;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final routesAsync = ref.watch(routesProvider);
+  ConsumerState<TripListPage> createState() => _TripListPageState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('TDB Shuttle')),
-      body: routesAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(key: Key('routes-loading')),
-        ),
-        error: (error, _) => _ErrorPane(
-          message: 'Could not load routes. Please try again.',
-          onRetry: () => ref.invalidate(routesProvider),
-        ),
-        data: (routes) {
-          if (routes.isEmpty) {
-            return const Center(
-              child: Text('No routes are available.', key: Key('routes-empty')),
+class _TripListPageState extends ConsumerState<TripListPage> {
+  @override
+  void didUpdateWidget(covariant TripListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.routeId != widget.routeId || oldWidget.date != widget.date) {
+      Future<void>.microtask(_applyIncomingSelection);
+    }
+  }
+
+  void _applyIncomingSelection() {
+    if (!mounted) return;
+    final routeId = widget.routeId;
+    final date = parseIsoDate(widget.date);
+    if (routeId != null && routeId.isNotEmpty) {
+      ref.read(selectedRouteIdProvider.notifier).select(routeId);
+    }
+    if (date != null) {
+      ref.read(selectedDateProvider.notifier).select(date);
+    }
+    _persist();
+  }
+
+  Future<void> _persist() {
+    return ref.read(selectionStoreProvider).save(
+          routeId: ref.read(effectiveRouteIdProvider),
+          date: ref.read(selectedDateProvider),
+        );
+  }
+
+  Future<void> _goToSelection({
+    required String? routeId,
+    required DateTime date,
+    required bool push,
+  }) async {
+    ref.read(selectedRouteIdProvider.notifier).select(routeId);
+    ref.read(selectedDateProvider.notifier).select(date);
+    ref.read(selectedTripIdProvider.notifier).select(null);
+    await _persist();
+    if (!mounted) return;
+    final location = tripsLocation(routeId: routeId, date: date);
+    if (push) {
+      context.push(location);
+    } else {
+      context.go(location);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final routesAsync = ref.watch(routesProvider);
+    final selectedTripId = ref.watch(selectedTripIdProvider);
+
+    return PopScope(
+      canPop: selectedTripId == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (ref.read(selectedTripIdProvider) != null) {
+          ref.read(selectedTripIdProvider.notifier).select(null);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('TDB Shuttle')),
+        body: routesAsync.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(key: Key('routes-loading')),
+          ),
+          error: (error, _) => _ErrorPane(
+            message: 'Could not load routes. Please try again.',
+            onRetry: () => ref.invalidate(routesProvider),
+          ),
+          data: (routes) {
+            if (routes.isEmpty) {
+              return const Center(
+                child:
+                    Text('No routes are available.', key: Key('routes-empty')),
+              );
+            }
+            return _TripSearchBody(
+              routes: routes,
+              onRouteChanged: (routeId) {
+                _goToSelection(
+                  routeId: routeId,
+                  date: ref.read(selectedDateProvider),
+                  push: true,
+                );
+              },
+              onDateChanged: (date) {
+                _goToSelection(
+                  routeId: ref.read(effectiveRouteIdProvider),
+                  date: date,
+                  push: true,
+                );
+              },
             );
-          }
-          return _TripSearchBody(routes: routes);
-        },
+          },
+        ),
       ),
     );
   }
 }
 
 class _TripSearchBody extends ConsumerWidget {
-  const _TripSearchBody({required this.routes});
+  const _TripSearchBody({
+    required this.routes,
+    required this.onRouteChanged,
+    required this.onDateChanged,
+  });
 
   final List<ShuttleRoute> routes;
+  final ValueChanged<String?> onRouteChanged;
+  final ValueChanged<DateTime> onDateChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,7 +145,7 @@ class _TripSearchBody extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: DropdownButtonFormField<String>(
-            key: const Key('route-dropdown'),
+            key: Key('route-dropdown-$selectedRouteId'),
             initialValue: selectedRouteId,
             decoration: const InputDecoration(
               labelText: 'Route',
@@ -68,10 +158,7 @@ class _TripSearchBody extends ConsumerWidget {
                   child: Text(route.label),
                 ),
             ],
-            onChanged: (value) {
-              ref.read(selectedRouteIdProvider.notifier).select(value);
-              ref.read(selectedTripIdProvider.notifier).select(null);
-            },
+            onChanged: onRouteChanged,
           ),
         ),
         SizedBox(
@@ -90,10 +177,7 @@ class _TripSearchBody extends ConsumerWidget {
                 key: Key('date-${formatIstDate(date)}'),
                 label: Text(formatIstDate(date)),
                 selected: selected,
-                onSelected: (_) {
-                  ref.read(selectedDateProvider.notifier).select(date);
-                  ref.read(selectedTripIdProvider.notifier).select(null);
-                },
+                onSelected: (_) => onDateChanged(date),
               );
             },
           ),
@@ -106,9 +190,9 @@ class _TripSearchBody extends ConsumerWidget {
             ),
             error: (error, _) => _ErrorPane(
               message: 'Could not load trips. Please try again.',
-              onRetry: () => ref.invalidate(tripsProvider),
+              onRetry: () => ref.read(tripsProvider.notifier).reload(),
             ),
-            data: (trips) {
+            data: (result) {
               if (selectedRouteId == null) {
                 return const Center(
                   child: Text(
@@ -117,6 +201,16 @@ class _TripSearchBody extends ConsumerWidget {
                   ),
                 );
               }
+              if (result == null ||
+                  result.routeId != selectedRouteId ||
+                  result.date.year != selectedDate.year ||
+                  result.date.month != selectedDate.month ||
+                  result.date.day != selectedDate.day) {
+                return const Center(
+                  child: CircularProgressIndicator(key: Key('trips-loading')),
+                );
+              }
+              final trips = result.trips;
               if (trips.isEmpty) {
                 return const Center(
                   child: Text(
@@ -134,6 +228,9 @@ class _TripSearchBody extends ConsumerWidget {
               }
               if (selectedTrip != null) {
                 return ListView(
+                  key: Key(
+                    'trips-for-$selectedRouteId-${formatIstDate(selectedDate)}',
+                  ),
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
@@ -151,6 +248,9 @@ class _TripSearchBody extends ConsumerWidget {
                 );
               }
               return ListView(
+                key: Key(
+                  'trips-for-$selectedRouteId-${formatIstDate(selectedDate)}',
+                ),
                 children: [
                   for (final trip in trips)
                     _TripTile(
@@ -220,7 +320,11 @@ class _ErrorPane extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(message, key: const Key('error-message'), textAlign: TextAlign.center),
+            Text(
+              message,
+              key: const Key('error-message'),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('retry-button'),
