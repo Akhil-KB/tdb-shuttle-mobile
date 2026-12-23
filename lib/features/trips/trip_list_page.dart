@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tdb_shuttle_mobile/features/trips/booking_form.dart';
 import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
+import 'package:tdb_shuttle_mobile/l10n/route_labels.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/models/trip.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/providers/trips_notifier.dart';
 import 'package:tdb_shuttle_mobile/routing/app_router.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
+import 'package:tdb_shuttle_mobile/widgets/app_toast.dart';
+import 'package:tdb_shuttle_mobile/widgets/empty_state.dart';
+import 'package:tdb_shuttle_mobile/widgets/status_pill.dart';
 
 class TripListPage extends ConsumerStatefulWidget {
   const TripListPage({super.key, this.routeId, this.date});
@@ -84,7 +88,12 @@ class _TripListPageState extends ConsumerState<TripListPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.appTitle),
+          titleSpacing: 12,
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(l10n.appTitle),
+          ),
           actions: [
             Semantics(
               button: true,
@@ -100,16 +109,26 @@ class _TripListPageState extends ConsumerState<TripListPage> {
                   PopupMenuItem(value: 'ml', child: Text(l10n.malayalam)),
                 ],
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Center(
-                    child: Text(locale.languageCode == 'ml' ? 'മലയാളം' : 'EN'),
+                    child: Text(
+                      locale.languageCode == 'ml' ? 'മലയാളം' : 'EN',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
             TextButton(
               key: const Key('my-bookings'),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
               onPressed: () => context.push('/bookings'),
               child: Text(l10n.myBookings),
             ),
@@ -125,8 +144,10 @@ class _TripListPageState extends ConsumerState<TripListPage> {
           ),
           data: (routes) {
             if (routes.isEmpty) {
-              return Center(
-                child: Text(l10n.noRoutes, key: const Key('routes-empty')),
+              return EmptyState(
+                icon: Icons.alt_route,
+                message: l10n.noRoutes,
+                messageKey: const Key('routes-empty'),
               );
             }
             return _TripSearchBody(
@@ -178,25 +199,37 @@ class _TripSearchBody extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              l10n.appSubtitle,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Semantics(
             label: l10n.routeSemantics,
             child: DropdownButtonFormField<String>(
-            key: Key('route-dropdown-$selectedRouteId'),
-            initialValue: selectedRouteId,
-            decoration: InputDecoration(
-              labelText: l10n.routeLabel,
-              border: const OutlineInputBorder(),
+              key: Key('route-dropdown-$selectedRouteId'),
+              initialValue: selectedRouteId,
+              decoration: InputDecoration(
+                labelText: l10n.routeLabel,
+                prefixIcon: const Icon(Icons.directions_bus_outlined),
+              ),
+              items: [
+                for (final route in routes)
+                  DropdownMenuItem(
+                    value: route.id,
+                    child: Text(localizedRouteLabel(l10n, route)),
+                  ),
+              ],
+              onChanged: onRouteChanged,
             ),
-            items: [
-              for (final route in routes)
-                DropdownMenuItem(
-                  value: route.id,
-                  child: Text(route.label),
-                ),
-            ],
-            onChanged: onRouteChanged,
-          ),
           ),
         ),
         SingleChildScrollView(
@@ -213,13 +246,15 @@ class _TripSearchBody extends ConsumerWidget {
                         date.month == selectedDate.month &&
                         date.day == selectedDate.day;
                     final label = formatIstDateLocalized(date, locale);
+                    final chipLabel =
+                        index == 0 ? '${l10n.today} · $label' : label;
                     return Semantics(
                       button: true,
                       selected: selected,
                       label: l10n.dateSemantics(label),
                       child: ChoiceChip(
                         key: Key('date-${formatIstDate(date)}'),
-                        label: Text(label),
+                        label: Text(chipLabel),
                         selected: selected,
                         onSelected: (_) => onDateChanged(date),
                       ),
@@ -242,11 +277,10 @@ class _TripSearchBody extends ConsumerWidget {
             ),
             data: (result) {
               if (selectedRouteId == null) {
-                return Center(
-                  child: Text(
-                    l10n.pickRoute,
-                    key: const Key('trips-need-route'),
-                  ),
+                return EmptyState(
+                  icon: Icons.route,
+                  message: l10n.pickRoute,
+                  messageKey: const Key('trips-need-route'),
                 );
               }
               if (result == null ||
@@ -260,11 +294,10 @@ class _TripSearchBody extends ConsumerWidget {
               }
               final trips = result.trips;
               if (trips.isEmpty) {
-                return Center(
-                  child: Text(
-                    l10n.noTrips,
-                    key: const Key('trips-empty'),
-                  ),
+                return EmptyState(
+                  icon: Icons.event_busy,
+                  message: l10n.noTrips,
+                  messageKey: const Key('trips-empty'),
                 );
               }
               Trip? selectedTrip;
@@ -279,6 +312,7 @@ class _TripSearchBody extends ConsumerWidget {
                   key: Key(
                     'trips-for-$selectedRouteId-${formatIstDate(selectedDate)}',
                   ),
+                  padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
@@ -295,21 +329,37 @@ class _TripSearchBody extends ConsumerWidget {
                   ],
                 );
               }
-              return ListView(
+              return ListView.separated(
                 key: Key(
                   'trips-for-$selectedRouteId-${formatIstDate(selectedDate)}',
                 ),
-                children: [
-                  for (final trip in trips)
-                    _TripTile(
-                      trip: trip,
-                      now: now,
-                      selected: trip.id == selectedTripId,
-                      onTap: () => ref
-                          .read(selectedTripIdProvider.notifier)
-                          .select(trip.id),
-                    ),
-                ],
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                itemCount: trips.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final trip = trips[index];
+                  return _TripTile(
+                    trip: trip,
+                    now: now,
+                    selected: trip.id == selectedTripId,
+                    onTap: () {
+                      if (trip.hasDeparted(now)) {
+                        showAppToast(
+                          context,
+                          l10n.toastDeparted,
+                          tone: AppToastTone.info,
+                        );
+                      } else if (trip.isFull) {
+                        showAppToast(
+                          context,
+                          l10n.toastFull,
+                          tone: AppToastTone.info,
+                        );
+                      }
+                      ref.read(selectedTripIdProvider.notifier).select(trip.id);
+                    },
+                  );
+                },
               );
             },
           ),
@@ -343,20 +393,72 @@ class _TripTile extends StatelessWidget {
             ? l10n.full
             : l10n.seatsLeft(trip.remainingSeats);
     final time = formatIstTimeLocalized(trip.departureAt, locale);
+    final tone = departed
+        ? StatusTone.neutral
+        : trip.isFull
+            ? StatusTone.danger
+            : trip.remainingSeats <= 5
+                ? StatusTone.warning
+                : StatusTone.positive;
+    final scheme = Theme.of(context).colorScheme;
 
     return Semantics(
       button: true,
       label: l10n.tripSemantics(time, status),
-      child: ListTile(
-        key: Key('trip-${trip.id}'),
-        selected: selected,
-        minTileHeight: 56,
-        title: Text(time),
-        subtitle: Text(status, key: Key('trip-status-${trip.id}')),
-        trailing: departed || trip.isFull
-            ? const Icon(Icons.block)
-            : const Icon(Icons.chevron_right),
-        onTap: onTap,
+      child: Card(
+        color: selected ? scheme.primary.withValues(alpha: 0.06) : null,
+        child: InkWell(
+          key: Key('trip-${trip.id}'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.schedule,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        time,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      StatusPill(
+                        label: status,
+                        tone: tone,
+                        pillKey: Key('trip-status-${trip.id}'),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  departed || trip.isFull
+                      ? Icons.block
+                      : Icons.chevron_right,
+                  color: departed || trip.isFull
+                      ? scheme.outline
+                      : scheme.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -376,6 +478,12 @@ class _ErrorPane extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(
+              Icons.wifi_off_rounded,
+              size: 40,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
             Text(
               message,
               key: const Key('error-message'),
