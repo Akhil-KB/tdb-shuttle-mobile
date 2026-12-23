@@ -26,6 +26,8 @@ void main() {
 
     expect(find.text('Route'), findsOneWidget);
     expect(find.text('My bookings'), findsOneWidget);
+    expect(find.text('Nilakkal – Pamba'), findsWidgets);
+    expect(find.textContaining('AM IST'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('language-menu')));
     await tester.pumpAndSettle();
@@ -34,6 +36,7 @@ void main() {
 
     expect(find.text('റൂട്ട്'), findsOneWidget);
     expect(find.text('എന്റെ ബുക്കിങ്ങുകൾ'), findsOneWidget);
+    expect(find.text('നിലയ്ക്കൽ – പമ്പ'), findsWidgets);
     expect(find.textContaining('ഡിസംബർ'), findsWidgets);
   });
 
@@ -52,6 +55,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');
     await tester.enterText(find.byKey(const Key('seats-field')), '3');
     await tester.ensureVisible(find.byKey(const Key('book-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-button')));
     await tester.pumpAndSettle();
 

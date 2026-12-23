@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tdb_shuttle_mobile/l10n/app_localizations.dart';
+import 'package:tdb_shuttle_mobile/l10n/route_labels.dart';
 import 'package:tdb_shuttle_mobile/models/booking.dart';
 import 'package:tdb_shuttle_mobile/models/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/providers/bookings_notifier.dart';
 import 'package:tdb_shuttle_mobile/providers/providers.dart';
 import 'package:tdb_shuttle_mobile/time/ist.dart';
+import 'package:tdb_shuttle_mobile/widgets/app_toast.dart';
+import 'package:tdb_shuttle_mobile/widgets/empty_state.dart';
+import 'package:tdb_shuttle_mobile/widgets/phone_field.dart';
+import 'package:tdb_shuttle_mobile/widgets/status_pill.dart';
 
 class MyBookingsPage extends ConsumerStatefulWidget {
   const MyBookingsPage({super.key});
@@ -26,9 +31,23 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
 
   Future<void> _search() async {
     if (!(_formKey.currentState?.validate() ?? false)) {
+      showAppToast(
+        context,
+        AppLocalizations.of(context).toastFormInvalid,
+        tone: AppToastTone.error,
+      );
       return;
     }
     await ref.read(bookingsProvider.notifier).load(_phoneController.text);
+    if (!mounted) return;
+    final state = ref.read(bookingsProvider);
+    if (state.error != null) {
+      showAppToast(
+        context,
+        AppLocalizations.of(context).bookingsLoadError,
+        tone: AppToastTone.error,
+      );
+    }
   }
 
   Future<void> _confirmCancel(Booking booking) async {
@@ -63,6 +82,18 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
     );
     if (confirmed == true) {
       await ref.read(bookingsProvider.notifier).cancel(booking.id);
+      if (!mounted) return;
+      final state = ref.read(bookingsProvider);
+      if (state.cancelError == null) {
+        showAppToast(context, l10n.toastCancelled, tone: AppToastTone.success);
+      } else {
+        final message = state.cancelError == 'departed'
+            ? l10n.cannotCancelDeparted
+            : state.cancelError == 'cancel_failed'
+                ? l10n.cancelFailed
+                : state.cancelError!;
+        showAppToast(context, message, tone: AppToastTone.error);
+      }
     }
   }
 
@@ -80,43 +111,37 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Form(
-              key: _formKey,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('bookings-phone-field'),
-                      controller: _phoneController,
-                      keyboardType: TextInputType.phone,
-                      decoration: InputDecoration(
-                        labelText: l10n.phoneNumber,
-                        border: const OutlineInputBorder(),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.searchBookingsHint,
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                      validator: (value) {
-                        final phone = value?.trim() ?? '';
-                        if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
-                          return l10n.phoneInvalid;
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    button: true,
-                    label: l10n.findBookings,
-                    child: FilledButton(
-                      key: const Key('find-bookings'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 48),
+                      const SizedBox(height: 12),
+                      PhoneField(
+                        fieldKey: const Key('bookings-phone-field'),
+                        controller: _phoneController,
                       ),
-                      onPressed: state.loading ? null : _search,
-                      child: Text(l10n.findBookings),
-                    ),
+                      const SizedBox(height: 28),
+                      Semantics(
+                        button: true,
+                        label: l10n.findBookings,
+                        child: FilledButton.icon(
+                          key: const Key('find-bookings'),
+                          onPressed: state.loading ? null : _search,
+                          icon: const Icon(Icons.search),
+                          label: Text(l10n.findBookings),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -141,24 +166,24 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
               child: state.bookings.isEmpty &&
                       !state.loading &&
                       state.phone.isNotEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.noBookings,
-                        key: const Key('bookings-empty'),
-                      ),
+                  ? EmptyState(
+                      icon: Icons.inbox_outlined,
+                      message: l10n.noBookings,
+                      messageKey: const Key('bookings-empty'),
                     )
-                  : ListView.builder(
-                      itemCount: state.bookings.length,
-                      itemBuilder: (context, index) {
-                        final booking = state.bookings[index];
-                        return _BookingCard(
-                          booking: booking,
-                          routeLabel: _routeLabel(routes, booking.routeId),
-                          now: now,
-                          onCancel: () => _confirmCancel(booking),
-                        );
-                      },
-                    ),
+                  : ListView.separated(
+                          itemCount: state.bookings.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final booking = state.bookings[index];
+                            return _BookingCard(
+                              booking: booking,
+                              routeLabel: _routeLabel(l10n, routes, booking.routeId),
+                              now: now,
+                              onCancel: () => _confirmCancel(booking),
+                            );
+                          },
+                        ),
             ),
           ],
         ),
@@ -166,9 +191,13 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
     );
   }
 
-  String _routeLabel(List<ShuttleRoute> routes, String routeId) {
+  String _routeLabel(
+    AppLocalizations l10n,
+    List<ShuttleRoute> routes,
+    String routeId,
+  ) {
     for (final route in routes) {
-      if (route.id == routeId) return route.label;
+      if (route.id == routeId) return localizedRouteLabel(l10n, route);
     }
     return routeId;
   }
@@ -193,26 +222,48 @@ class _BookingCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final departed = booking.hasDeparted(now);
     final canCancel = !booking.isCancelled && !departed;
+    final status =
+        booking.isCancelled ? l10n.statusCancelled : l10n.statusConfirmed;
 
     return Card(
       key: Key('booking-${booking.id}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(routeLabel, style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    routeLabel,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                ),
+                StatusPill(
+                  label: status,
+                  tone: booking.isCancelled
+                      ? StatusTone.neutral
+                      : StatusTone.positive,
+                  pillKey: Key('booking-status-${booking.id}'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(booking.pilgrimName),
             Text(formatIstDateLocalized(booking.departureAt, locale)),
             Text(formatIstTimeLocalized(booking.departureAt, locale)),
             Text('${booking.seats} ${l10n.seatWord}'),
-            Text(
-              booking.isCancelled ? l10n.statusCancelled : l10n.statusConfirmed,
-              key: Key('booking-status-${booking.id}'),
-            ),
+            Text('${l10n.bookingIdLabel}: ${booking.id}'),
             if (departed && !booking.isCancelled)
-              Text(
-                l10n.cannotCancelDeparted,
-                key: const Key('departed-cancel-reason'),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l10n.cannotCancelDeparted,
+                  key: const Key('departed-cancel-reason'),
+                ),
               ),
             if (canCancel)
               Align(

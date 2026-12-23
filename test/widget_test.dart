@@ -23,6 +23,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');
     await tester.enterText(find.byKey(const Key('seats-field')), '3');
     await tester.ensureVisible(find.byKey(const Key('book-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-button')));
     await tester.pumpAndSettle();
 
@@ -49,6 +50,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('phone-field')), '9876543210');
     await tester.enterText(find.byKey(const Key('seats-field')), '11');
     await tester.ensureVisible(find.byKey(const Key('book-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('book-button')));
     await tester.pumpAndSettle();
 

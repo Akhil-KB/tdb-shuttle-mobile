@@ -12,7 +12,36 @@ class AppLocalizationsMl extends AppLocalizations {
   String get appTitle => 'ടി.ഡി.ബി. ഷട്ടിൽ';
 
   @override
+  String get appSubtitle => 'തീർത്ഥാടക ഷട്ടിൽ ബുക്കിങ്';
+
+  @override
+  String get today => 'ഇന്ന്';
+
+  @override
+  String get available => 'ലഭ്യം';
+
+  @override
+  String get searchBookingsHint => 'ബുക്കിങ്ങിന് ഉപയോഗിച്ച ഫോൺ നമ്പർ നൽകുക.';
+
+  @override
+  String get bookingIdLabel => 'ബുക്കിങ് നമ്പർ';
+
+  @override
   String get routeLabel => 'റൂട്ട്';
+
+  @override
+  String routeName(String origin, String destination) {
+    return '$origin – $destination';
+  }
+
+  @override
+  String get placeNilakkal => 'നിലയ്ക്കൽ';
+
+  @override
+  String get placePamba => 'പമ്പ';
+
+  @override
+  String get placeErumely => 'എരുമേലി';
 
   @override
   String get routeSemantics => 'ഷട്ടിൽ റൂട്ട് തിരഞ്ഞെടുക്കുക';
@@ -160,7 +189,31 @@ class AppLocalizationsMl extends AppLocalizations {
   String get nameTooShort => 'പേരിന് കുറഞ്ഞത് 2 അക്ഷരം വേണം';
 
   @override
+  String get phoneRequired => 'ഫോൺ നമ്പർ നൽകുക';
+
+  @override
+  String get phoneDigits => 'ഫോൺ നമ്പർ 10 അക്കമായിരിക്കണം';
+
+  @override
   String get phoneInvalid => '10 അക്ക ഇന്ത്യൻ മൊബൈൽ നമ്പർ നൽകുക';
+
+  @override
+  String get phoneHelper => 'കൃത്യം 10 അക്കം നൽകുക';
+
+  @override
+  String get toastBooked => 'സീറ്റുകൾ ബുക്ക് ചെയ്തു.';
+
+  @override
+  String get toastCancelled => 'ബുക്കിങ് റദ്ദാക്കി.';
+
+  @override
+  String get toastDeparted => 'ഈ യാത്ര ഇതിനകം പുറപ്പെട്ടു.';
+
+  @override
+  String get toastFull => 'ഈ യാത്ര നിറഞ്ഞു.';
+
+  @override
+  String get toastFormInvalid => 'അടയാളപ്പെടുത്തിയ ഫീൽഡുകൾ തിരുത്തുക.';
 
   @override
   String get seatsRequired => 'സീറ്റുകളുടെ എണ്ണം നൽകുക';

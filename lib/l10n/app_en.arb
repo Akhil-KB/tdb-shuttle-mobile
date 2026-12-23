@@ -1,7 +1,22 @@
 {
   "@@locale": "en",
   "appTitle": "TDB Shuttle",
+  "appSubtitle": "Pilgrim shuttle booking",
+  "today": "Today",
+  "available": "Available",
+  "searchBookingsHint": "Enter the phone number used for the booking.",
+  "bookingIdLabel": "Booking id",
   "routeLabel": "Route",
+  "routeName": "{origin} – {destination}",
+  "@routeName": {
+    "placeholders": {
+      "origin": { "type": "String" },
+      "destination": { "type": "String" }
+    }
+  },
+  "placeNilakkal": "Nilakkal",
+  "placePamba": "Pamba",
+  "placeErumely": "Erumely",
   "routeSemantics": "Choose a shuttle route",
   "dateSemantics": "Travel date {date}",
   "@dateSemantics": {
@@ -73,7 +88,15 @@
   "malayalam": "Malayalam",
   "nameRequired": "Enter the pilgrim name",
   "nameTooShort": "Name must be at least 2 characters",
+  "phoneRequired": "Enter a phone number",
+  "phoneDigits": "Phone number must be 10 digits",
   "phoneInvalid": "Enter a 10-digit Indian mobile number",
+  "phoneHelper": "Enter exactly 10 digits",
+  "toastBooked": "Seats booked successfully.",
+  "toastCancelled": "Booking cancelled.",
+  "toastDeparted": "This trip has already departed.",
+  "toastFull": "This trip is full.",
+  "toastFormInvalid": "Please fix the highlighted fields.",
   "seatsRequired": "Enter the number of seats",
   "seatsTooMany": "Only {count} seats remain on this trip",
   "@seatsTooMany": {

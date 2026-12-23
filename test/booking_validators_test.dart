@@ -8,7 +8,10 @@ void main() {
   });
 
   test('requires a valid Indian mobile number', () {
-    expect(validatePhone('123'), isNotNull);
+    expect(validatePhone('123'), 'Phone number must be 10 digits');
+    expect(validatePhone('987654321'), 'Phone number must be 10 digits');
+    expect(validatePhone('98765432101'), 'Phone number must be 10 digits');
+    expect(validatePhone('5876543210'), 'Enter a 10-digit Indian mobile number');
     expect(validatePhone('9876543210'), isNull);
   });
 }
