@@ -26,13 +26,14 @@ class MockShuttleApi implements ShuttleApi {
 
   final Random _random;
   final DateTime Function() _clock;
-  final double failureRate;
+  double failureRate;
   final Duration minDelay;
   final Duration maxDelay;
 
   final List<ShuttleRoute> _routes = [];
   final Map<String, Trip> _trips = {};
   final Map<String, Booking> _bookings = {};
+  final Map<String, Booking> _bookingsByIdempotencyKey = {};
   int _bookingSeq = 0;
 
   @override
@@ -64,8 +65,14 @@ class MockShuttleApi implements ShuttleApi {
 
   @override
   Future<Booking> createBooking(CreateBookingRequest request) async {
-    await _simulateNetwork();
-    return _createBooking(request);
+    // Delay first, then write, then maybe drop the response. A retry with the
+    // same idempotency key returns the booking that already reached memory.
+    await _delayOnly();
+    final booking = _createBooking(request);
+    if (_shouldFail()) {
+      throw const NetworkException();
+    }
+    return booking;
   }
 
   @override
@@ -115,7 +122,23 @@ class MockShuttleApi implements ShuttleApi {
     );
   }
 
+  /// Test helper: confirmed bookings currently stored for [phone].
+  List<Booking> storedBookings(String phone) {
+    return _bookings.values
+        .where((booking) => booking.phone == phone.trim())
+        .toList();
+  }
+
   Booking _createBooking(CreateBookingRequest request) {
+    final key = request.idempotencyKey.trim();
+    if (key.isEmpty) {
+      throw const ApiException('Idempotency key is required');
+    }
+    final replay = _bookingsByIdempotencyKey[key];
+    if (replay != null) {
+      return replay;
+    }
+
     final name = request.pilgrimName.trim();
     final phone = request.phone.trim();
     if (name.isEmpty) {
@@ -157,17 +180,26 @@ class MockShuttleApi implements ShuttleApi {
       createdAt: now,
     );
     _bookings[booking.id] = booking;
+    _bookingsByIdempotencyKey[key] = booking;
     return booking;
   }
 
   Future<void> _simulateNetwork() async {
+    await _delayOnly();
+    if (_shouldFail()) {
+      throw const NetworkException();
+    }
+  }
+
+  Future<void> _delayOnly() async {
     final delay = _delay();
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);
     }
-    if (failureRate > 0 && _random.nextDouble() < failureRate) {
-      throw const NetworkException();
-    }
+  }
+
+  bool _shouldFail() {
+    return failureRate > 0 && _random.nextDouble() < failureRate;
   }
 
   Duration _delay() {
