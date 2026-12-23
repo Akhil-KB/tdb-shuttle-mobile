@@ -47,12 +47,8 @@ The date in the link is an IST calendar date.
 
 ## Pull requests
 
-Work landed as five reviewed pull requests, in order:
-
-1. P1 — Trip list and booking form
-2. P2 — Deep links and state restoration
-3. P3 — Safe submit
-4. P4 — My bookings and cancellation
-5. P5 — Accessibility and Malayalam
-
-PR links are added here after each merge.
+1. [P1 — Trip list and booking form](https://github.com/Akhil-KB/tdb-shuttle-mobile/pull/1)
+2. [P2 — Deep links and state restoration](https://github.com/Akhil-KB/tdb-shuttle-mobile/pull/2)
+3. [P3 — Safe submit](https://github.com/Akhil-KB/tdb-shuttle-mobile/pull/3)
+4. [P4 — My bookings and cancellation](https://github.com/Akhil-KB/tdb-shuttle-mobile/pull/4)
+5. [P5 — Accessibility and Malayalam](https://github.com/Akhil-KB/tdb-shuttle-mobile/pull/5)
