@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tdb_shuttle_mobile/features/bookings/my_bookings_page.dart';
 import 'package:tdb_shuttle_mobile/features/trips/trip_list_page.dart';
 
 GoRouter createRouter({String initialLocation = '/trips'}) {
@@ -21,6 +22,10 @@ GoRouter createRouter({String initialLocation = '/trips'}) {
             date: state.uri.queryParameters['date'],
           );
         },
+      ),
+      GoRoute(
+        path: '/bookings',
+        builder: (context, state) => const MyBookingsPage(),
       ),
     ],
     errorBuilder: (context, state) {

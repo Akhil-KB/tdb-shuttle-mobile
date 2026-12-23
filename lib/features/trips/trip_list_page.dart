@@ -80,7 +80,16 @@ class _TripListPageState extends ConsumerState<TripListPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('TDB Shuttle')),
+        appBar: AppBar(
+          title: const Text('TDB Shuttle'),
+          actions: [
+            TextButton(
+              key: const Key('my-bookings'),
+              onPressed: () => context.push('/bookings'),
+              child: const Text('My bookings'),
+            ),
+          ],
+        ),
         body: routesAsync.when(
           loading: () => const Center(
             child: CircularProgressIndicator(key: Key('routes-loading')),
